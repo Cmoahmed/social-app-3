@@ -48,3 +48,7 @@ See [testing and setup](docs/SETUP_AND_TESTING.md) for database isolation and te
 ## Google sign-in
 
 Create a Google OAuth client of type Web application in your Google Cloud project. Configure its consent screen and test users as needed. Add the exact authorized redirect URI `http://localhost:3000/api/auth/google/callback`. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` in `.env`, then restart the backend. Open `/api/auth/google` in a browser to complete sign-in; preserve the flow cookie. The callback returns the session JSON. An existing account with the same email must use its original sign-in method. Automated Google tests mock the provider; they do not validate live credentials.
+
+## Assignment 3
+
+[Assignment 3 course audit](docs/ASSIGNMENT3_COURSE_AUDIT.md) and [setup and testing](docs/ASSIGNMENT3_SETUP_AND_TESTING.md) cover the feed, notification collection, Postman exercises, and optional private S3 storage.

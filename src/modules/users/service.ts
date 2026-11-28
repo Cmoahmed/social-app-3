@@ -1,8 +1,12 @@
 import { Follow, FollowStatus, User, Visibility } from '../../models/index.js';
 import { AppError } from '../../errors/app-error.js';
 import type { PartialProfileUpdate } from './validation.js';
-type UserDocument = { id: string; username: string; displayName: string; avatarUrl: string; visibility: string };
-export const publicCard = (user: UserDocument) => ({ id: user.id, username: user.username, displayName: user.displayName, avatarUrl: user.avatarUrl, visibility: user.visibility });
+type UserDocument = { id: string; username: string; displayName: string; avatarUrl: string; avatarKey?: string | null; visibility: string };
+export const publicCard = (user: UserDocument) => ({
+  id: user.id, username: user.username, displayName: user.displayName,
+  avatarUrl: user.avatarUrl, visibility: user.visibility,
+  ...(user.avatarKey ? { profilePictureUrl: `/api/users/${user.id}/profile-picture` } : {}),
+});
 export async function requireUser(id: string) {
   const user = await User.findOne({ _id: id, verified: true });
   if (!user) throw new AppError(404, 'User not found');

@@ -6,7 +6,8 @@ import { AppError } from '../errors/app-error.js';
 export const notFound: RequestHandler = (_req, _res, next) => next(new AppError(404, 'Route not found'));
 // Question 24: Global Error Middleware
 // Question 30: Response Formatter Part 2
-export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
+export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, next) => {
+  if (res.headersSent || res.destroyed) return next(error);
   let status = 500, message = 'Internal server error';
   if (error instanceof AppError) { status = error.status; message = error.message; }
   else if (error instanceof ZodError) { status = 400; message = error.issues.map(v => `${v.path.join('.')}: ${v.message}`).join('; '); }

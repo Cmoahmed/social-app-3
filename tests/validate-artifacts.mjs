@@ -4,7 +4,7 @@ import { Script } from 'node:vm';
 const collection = JSON.parse(readFileSync('postman/SocialApp_Assignment.postman_collection.json', 'utf8'));
 const environment = JSON.parse(readFileSync('postman/SocialApp_Local.postman_environment.json', 'utf8'));
 assert.equal(collection.info.schema, 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json');
-assert.equal(collection.item.length, 2);
+assert.equal(collection.item.length, 3);
 assert.equal(collection.item[0].name, 'Social App - New Assignment');
 assert.equal(collection.item[0].item.length, 8);
 const known = new Set(environment.values.map(v => v.key));
@@ -49,3 +49,29 @@ for (let q = 1; q <= 10; q++) {
   assert.ok(assignment2Map.includes(`| ${q} |`));
 }
 console.log(`Validated ${requests} Assignment 2 requests, 5 folders, environment, scripts, and all 10 question references.`);
+
+const assignment3 = JSON.parse(readFileSync('postman/Assignment3_SocialApp.postman_collection.json', 'utf8'));
+const assignment3Env = JSON.parse(readFileSync('postman/Assignment3_Local.postman_environment.json', 'utf8'));
+assert.equal(assignment3.info.schema, collection.info.schema);
+assert.equal(assignment3.item.length, 1);
+assert.deepEqual(assignment3.item[0], collection.item[2]);
+assert.deepEqual(assignment3.item[0].item.map(folder => folder.item.length), [13, 13, 7, 11, 7]);
+const runtimeVars = new Set(assignment3.item[0].item.flatMap(folder => folder.item.flatMap(item =>
+  item.event.flatMap(event => event.script.exec.flatMap(line =>
+    [...line.matchAll(/pm\.collectionVariables\.set\("(\w+)"/g)].map(match => match[1]))))));
+for (const { key, value } of assignment3Env.values) {
+  if (key !== 'baseUrl') assert.equal(value, '', `Committed Assignment 3 value: ${key}`);
+  runtimeVars.add(key);
+}
+for (const folder of assignment3.item[0].item) for (const { request, event } of folder.item) {
+  assert.match(request.url, /^\{\{baseUrl\}\}\/api\//);
+  for (const [, key] of JSON.stringify(request).matchAll(/\{\{(\w+)\}\}/g)) assert.ok(runtimeVars.has(key), `Missing variable ${key}`);
+  if (request.body?.mode === 'raw' && request.header.some(({ value }) => value === 'application/json')) JSON.parse(request.body.raw);
+  if (request.body?.mode === 'formdata') assert.deepEqual(request.body.formdata, [{ key: 'file', type: 'file', src: null }]);
+  for (const { script } of event) new Script(script.exec.join('\n'));
+}
+console.log('Validated 51 Assignment 3 requests, 5 folders, environment, and scripts.');
+const assignment3Map = readFileSync('docs/ASSIGNMENT3_COURSE_AUDIT.md', 'utf8');
+assert.deepEqual([...assignment3Map.matchAll(/^\| (\d+) \|.*\.mkv`/gm)].map(match => Number(match[1])),
+  Array.from({ length: 59 }, (_, index) => index + 1));
+console.log('Validated all 59 Assignment 3 question references.');

@@ -12,6 +12,7 @@ const userSchema = new Schema({
   verified: { type: Boolean, default: false },
   displayName: { type: String, default: '' }, bio: { type: String, default: '' },
   avatarUrl: { type: String, default: '' },
+  avatarKey: { type: String },
   visibility: { type: String, enum: Object.values(Visibility), default: Visibility.PUBLIC },
   authVersion: { type: Number, default: 0, select: false },
 }, { timestamps: true });

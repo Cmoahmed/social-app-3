@@ -1,4 +1,6 @@
 import { AppError } from '../../errors/app-error.js';
+import { Types } from 'mongoose';
+import { Follow, FollowStatus, User, Visibility } from '../../models/index.js';
 import { Post } from '../../models/post.js';
 import { Comment } from '../../models/comment.js';
 import { canView, requireUser } from '../users/service.js';
@@ -19,6 +21,31 @@ export function createPost(author: string, content: string) {
 // Assignment 2 - Question 2: Get All Posts
 export function listPosts(author: string) {
   return Post.find({ author, ...active }).sort({ createdAt: -1, _id: -1 });
+}
+
+// Assignment 3 - Requirement 1: Feed Integration
+export async function listFeed(viewer: string, page: number, limit: number) {
+  const viewerId = new Types.ObjectId(viewer);
+  const items = await Post.aggregate([
+    { $match: active },
+    { $sort: { createdAt: -1, _id: -1 } },
+    { $lookup: {
+      from: User.collection.name, localField: 'author', foreignField: '_id',
+      pipeline: [{ $match: { verified: true } }, { $project: { visibility: 1 } }],
+      as: 'profile',
+    } },
+    { $unwind: '$profile' },
+    { $lookup: {
+      from: Follow.collection.name, localField: 'author', foreignField: 'following',
+      pipeline: [{ $match: { follower: viewerId, status: FollowStatus.ACCEPTED } }, { $project: { _id: 1 } }],
+      as: 'accepted',
+    } },
+    { $match: { $or: [{ author: viewerId }, { 'profile.visibility': Visibility.PUBLIC }, { 'accepted.0': { $exists: true } }] } },
+    { $skip: (page - 1) * limit },
+    { $limit: limit + 1 },
+    { $project: { author: 1, content: 1, createdAt: 1, updatedAt: 1 } },
+  ]).exec();
+  return { items: items.slice(0, limit), page, limit, hasMore: items.length > limit };
 }
 
 // Assignment 2 - Question 3: Get Single Post

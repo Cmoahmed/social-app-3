@@ -11,6 +11,9 @@ const schema = z.object({
   MAIL_FROM: z.email().default('noreply@socialapp.test'),
   GOOGLE_CLIENT_ID: z.string().default(''), GOOGLE_CLIENT_SECRET: z.string().default(''),
   GOOGLE_REDIRECT_URI: z.url().default('http://localhost:3000/api/auth/google/callback'),
+  S3_UPLOADS_ENABLED: z.enum(['true', 'false']).default('false').transform(v => v === 'true'),
+  AWS_REGION: z.string().optional(),
+  AWS_S3_BUCKET: z.string().optional(),
 });
 export const config = schema.parse(process.env);
 const database = new URL(config.MONGODB_URI).pathname.slice(1);
